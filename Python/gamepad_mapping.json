@@ -1,0 +1,11 @@
+{
+    "AXIS_LEFT_X": 0,
+    "AXIS_LEFT_Y": 1,
+    "AXIS_RIGHT_X": 3,
+    "AXIS_RIGHT_Y": 2,
+    "BTN_PINCE": 2,
+    "BTN_START": 5,
+    "BTN_SAVE": 7,
+    "BTN_DISCARD": 4,
+    "BTN_RESET": 6
+}

@@ -38,3 +38,24 @@ Once the AI was successfully trained, getting it to actually control the live ro
 - **The "Scrambled Brain" Bug:** 
   - *Bug:* After fixing the speed, the robot suddenly curled up into a ball and crashed into the table!
   - *Fix:* A silly coding mistake. We accidentally sorted the names of the robot's motors alphabetically in Python. This meant the AI thought the "Base" motor was the "Arm" motor, and the "Arm" motor was the "Fingers", completely scrambling its brain. We stopped sorting them alphabetically, and the robot finally worked flawlessly!
+
+## 5. Hugging Face Datasets & Models
+
+Throughout this project, all our datasets and trained models were uploaded and hosted on Hugging Face under the profile **[InfectV22](https://huggingface.co/InfectV22)**. Here is a breakdown of the key files:
+
+### ?? The Final Gamepad Version (Successful)
+- **Dataset:** [InfectV22/nema_gamepad_27_episodes](https://huggingface.co/datasets/InfectV22/nema_gamepad_27_episodes)
+  - **What it is:** The final, high-quality dataset recorded using an Xbox/PlayStation gamepad.
+  - **Why it matters:** Contains 27 episodes of perfectly smooth, continuous analog joystick inputs. This was the turning point of the project.
+- **Model:** [InfectV22/nema_act_model_gamepad](https://huggingface.co/InfectV22/nema_act_model_gamepad)
+  - **What it is:** The final ACT model trained purely on the Gamepad dataset.
+  - **Result:** This is the model that successfully and autonomously grabs the cube and drops it into the bucket in our evaluation videos.
+
+### ?? The Keyboard Attempts (Failed Experiments)
+Before discovering the gamepad solution, we experimented heavily with keyboard inputs. While they ultimately failed due to jerky movements, they were crucial learning steps:
+- **Datasets:** 
+  - [InfectV22/mon_dataset_merged_101](https://huggingface.co/datasets/InfectV22/mon_dataset_merged_101) & [InfectV22/nema_pick_place_101_episodes](https://huggingface.co/datasets/InfectV22/nema_pick_place_101_episodes) - We tried scaling up the data massively to 101 episodes (over 10,000 frames) to see if more data would fix the jitter. It didn't.
+  - [InfectV22/nema_test_50_episodes_v3](https://huggingface.co/datasets/InfectV22/nema_test_50_episodes_v3) (and earlier sessions 1-5) - Our initial smaller test batches.
+- **Models:**
+  - [InfectV22/nema_act_model_101eps_v2](https://huggingface.co/InfectV22/nema_act_model_101eps_v2) & [InfectV22/nema_act_model_101eps](https://huggingface.co/InfectV22/nema_act_model_101eps) - Models trained on the massive 101-episode keyboard datasets. We experimented with different learning rates and training steps here.
+  - [InfectV22/act_nema_model_v2](https://huggingface.co/InfectV22/act_nema_model_v2) - Models where we attempted to fine-tune an existing pre-trained model rather than training from scratch.

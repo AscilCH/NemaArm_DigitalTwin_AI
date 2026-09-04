@@ -11,8 +11,8 @@ import torch
 import argparse
 import numpy as np
 
-sys.path.insert(0, r'C:\Users\USER\Documents\Projects\dtwin\lerobot\src')
-sys.path.insert(0, r'C:\Users\USER\Documents\Projects\dtwin\NemaArm_DigitalTwin_AI\Python')
+# sys.path.insert(0, 'path/to/lerobot/src') # No longer needed if lerobot is installed via pip
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from lerobot_robot_nema_arm.nema_arm import NemaArm
 from lerobot_robot_nema_arm.config_nema_arm import NemaArmConfig
@@ -255,5 +255,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
 
 

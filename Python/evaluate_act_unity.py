@@ -6,12 +6,13 @@ Ce script charge un modèle ACT entraîné et l'exécute en direct dans le Digit
 """
 import time
 import sys
+import socket
 import torch
 import argparse
 import numpy as np
 
-sys.path.insert(0, r'C:\Users\USER\Documents\dtwin\dtwin-unity-phy\lerobot_ws\lerobot\src')
-sys.path.insert(0, r'C:\Users\USER\Documents\dtwin\dtwin-unity-phy\lerobot_ws\lerobot_robot_nema_arm')
+sys.path.insert(0, r'C:\Users\USER\Documents\Projects\dtwin\lerobot\src')
+sys.path.insert(0, r'C:\Users\USER\Documents\Projects\dtwin\NemaArm_DigitalTwin_AI\Python')
 
 from lerobot_robot_nema_arm.nema_arm import NemaArm
 from lerobot_robot_nema_arm.config_nema_arm import NemaArmConfig
@@ -29,7 +30,7 @@ from lerobot.policies.act.modeling_act import ACTPolicy
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--policy", type=str, default="outputs/train/act_dtwin/checkpoints/last/pretrained_model", help="Dossier du modèle")
+    parser.add_argument("--policy", type=str, default=r"C:\Users\USER\Documents\Projects\dtwin\lerobot\outputs\train\2026-07-17\18-55-34_act\checkpoints\100000\pretrained_model", help="Dossier du modèle")
     args = parser.parse_args()
 
     print("========================================")
@@ -41,10 +42,11 @@ def main():
     
     try:
         policy = ACTPolicy.from_pretrained(args.policy, device=device)
-        # Activer l'exécution par chunks (open-loop) pour éviter les micro-tremblements
+        # Garder les paramètres originaux du modèle (chunk_size=100, n_action_steps=100)
+        # NE PAS changer n_action_steps — le modèle a été entraîné avec 100 pas par chunk
         policy.config.temporal_ensemble_coeff = None
-        policy.config.n_action_steps = 50
         policy.eval()
+        print(f"[INFO] chunk_size={policy.config.chunk_size}, n_action_steps={policy.config.n_action_steps}")
             
     except Exception as e:
         print(f"\nERREUR: Impossible de charger le modèle. Exception: {e}")
@@ -75,35 +77,65 @@ def main():
     if hasattr(policy, "reset"):
         policy.reset()
 
-    print("\n🚀 L'IA A MAINTENANT LE CONTRÔLE DU ROBOT ! 🚀")
+    print("\n[START] L'IA A MAINTENANT LE CONTROLE DU ROBOT ! [START]")
     
     TARGET_FPS = 15  # MUST match training dataset FPS (15 FPS, NOT 30!)
 
-    stats_path = r"C:\Users\USER\.cache\huggingface\lerobot\mon_dataset_gamepad_merged\meta\stats.json"
-    if not os.path.exists(stats_path):
-        print(f"ATTENTION: {stats_path} introuvable ! Les actions ne seront pas normalisées.")
-        dataset_stats = None
+    # Load normalization stats directly from the model's safetensors files
+    # These are embedded IN the checkpoint — no need for external stats.json!
+    model_path = args.policy
+    pre_path = os.path.join(model_path, "policy_preprocessor_step_3_normalizer_processor.safetensors")
+    post_path = os.path.join(model_path, "policy_postprocessor_step_0_unnormalizer_processor.safetensors")
+
+    def to_dev(t): return torch.tensor(t, dtype=torch.float32).to(device)
+
+    if os.path.exists(pre_path) and os.path.exists(post_path):
+        print(f"[INFO] Chargement des stats de normalisation depuis le checkpoint local...")
+        from safetensors.torch import load_file as load_safetensors
+        pre_stats = load_safetensors(pre_path)
+        post_stats = load_safetensors(post_path)
+
+        state_mean    = pre_stats["observation.state.mean"].to(device)
+        state_std     = pre_stats["observation.state.std"].to(device)
+        cam_top_mean  = pre_stats["observation.images.cam_top.mean"].to(device).view(1, 3, 1, 1)
+        cam_top_std   = pre_stats["observation.images.cam_top.std"].to(device).view(1, 3, 1, 1)
+        cam_side_mean = pre_stats["observation.images.cam_side.mean"].to(device).view(1, 3, 1, 1)
+        cam_side_std  = pre_stats["observation.images.cam_side.std"].to(device).view(1, 3, 1, 1)
+        action_mean   = post_stats["action.mean"].to(device)
+        action_std    = post_stats["action.std"].to(device)
+        dataset_stats = True
+        print(f"[INFO] Stats chargées ! action_mean={action_mean.tolist()}")
     else:
-        print(f"[INFO] Chargement des stats de normalisation depuis {stats_path}")
-        with open(stats_path, "r") as f:
-            dataset_stats = json.load(f)
-            
-        def to_tensor(val):
-            return torch.tensor(val, dtype=torch.float32, device=device)
-            
-        state_mean = to_tensor(dataset_stats["observation.state"]["mean"])
-        state_std = to_tensor(dataset_stats["observation.state"]["std"])
-        cam_top_mean = to_tensor(dataset_stats["observation.images.cam_top"]["mean"]).view(1, 3, 1, 1)
-        cam_top_std = to_tensor(dataset_stats["observation.images.cam_top"]["std"]).view(1, 3, 1, 1)
-        cam_side_mean = to_tensor(dataset_stats["observation.images.cam_side"]["mean"]).view(1, 3, 1, 1)
-        cam_side_std = to_tensor(dataset_stats["observation.images.cam_side"]["std"]).view(1, 3, 1, 1)
-        action_mean = to_tensor(dataset_stats["action"]["mean"])
-        action_std = to_tensor(dataset_stats["action"]["std"])
+        # FALLBACK: stats extraites directement du checkpoint InfectV22/nema_act_model_extended
+        # Ces valeurs sont identiques pour le modèle local et HuggingFace (même checkpoint)
+        print(f"[INFO] Safetensors non trouvés dans '{model_path}' — utilisation des stats embarquées.")
+        state_mean    = to_dev([-0.024043, -1.004624, -0.707137, -0.755615, 0.280471, 0.280471, 0.280471])
+        state_std     = to_dev([ 0.777212,  0.443013,  0.540900,  0.440978, 0.343024, 0.343024, 0.343024])
+        cam_top_mean  = to_dev([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+        cam_top_std   = to_dev([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
+        cam_side_mean = to_dev([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+        cam_side_std  = to_dev([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
+        action_mean   = to_dev([-0.021647, -1.007122, -0.710647, -0.758310, 0.280471, 0.280471, 0.280471])
+        action_std    = to_dev([ 0.778564,  0.439939,  0.540488,  0.439663, 0.343024, 0.343024, 0.343024])
+        dataset_stats = True
+        print(f"[INFO] Stats embarquées utilisées. action_mean={action_mean.tolist()}")
+
+    # ── UDP telemetry for live dashboard ──
+    DASHBOARD_PORT = 9876
+    telem_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    telem_addr = ("127.0.0.1", DASHBOARD_PORT)
+    def send_telemetry(payload):
+        try:
+            telem_sock.sendto(json.dumps(payload).encode("utf-8"), telem_addr)
+        except Exception:
+            pass  # Dashboard not running — silently ignore
+    print(f"[INFO] Telemetry UDP → 127.0.0.1:{DASHBOARD_PORT}")
 
     print("Début de la boucle d'inférence (Appuyez sur Ctrl+C pour arrêter)...")
     
     try:
         step_idx = 0
+        chunk_pos = 0  # track position within the current action chunk
 
         while True:
             loop_start = time.perf_counter()
@@ -138,6 +170,11 @@ def main():
             batch_obs["observation.state"] = state_tensor
             
             # 3. Prédiction de l'action via la politique
+            infer_start = time.perf_counter()
+            
+            # Track chunk position: detect when policy generates a new chunk
+            queue_was_empty = len(policy._action_queue) == 0
+            
             with torch.inference_mode():
                 pred_action = policy.select_action(batch_obs)
                 
@@ -145,6 +182,24 @@ def main():
                 if dataset_stats is not None:
                     # Dénormaliser l'action
                     pred_action = pred_action * action_std + action_mean
+            
+            infer_ms = (time.perf_counter() - infer_start) * 1000
+            
+            # Track chunk position
+            if queue_was_empty:
+                chunk_pos = 1
+                # Send the full predicted chunk to the dashboard
+                try:
+                    # The queue was just filled — reconstruct the chunk from queue + current action
+                    chunk_actions = [pred_action.squeeze(0).cpu().numpy().tolist()]
+                    for a in policy._action_queue:
+                        denorm_a = a * action_std + action_mean if dataset_stats else a
+                        chunk_actions.append(denorm_a.squeeze(0).cpu().numpy().tolist())
+                    send_telemetry({"type": "chunk", "actions": chunk_actions})
+                except Exception:
+                    pass
+            else:
+                chunk_pos += 1
 
             # 4. Formater l'action et l'envoyer à Unity
             action_array = pred_action.squeeze(0).cpu().numpy()
@@ -154,31 +209,34 @@ def main():
             for i, k in enumerate(action_keys):
                 action_dict[k] = float(action_array[i])
                 
+            # ── Send telemetry to dashboard ──
+            send_telemetry({
+                "type": "step",
+                "step": step_idx,
+                "predicted": list(action_array.tolist()),
+                "actual": state_array,
+                "latency_ms": round(infer_ms, 2),
+                "chunk_pos": chunk_pos,
+                "chunk_size": policy.config.n_action_steps,
+                "device": device,
+            })
+            
+            # Send camera frames at ~5 fps (every 3rd step at 15 fps)
+            if step_idx % 3 == 1:
+                import cv2
+                import base64
+                for k, v in obs.items():
+                    if "cam" in k and v is not None:
+                        small = cv2.resize(v, (160, 120))
+                        _, jpeg = cv2.imencode('.jpg', cv2.cvtColor(small, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 60])
+                        b64 = base64.b64encode(jpeg.tobytes()).decode('ascii')
+                        send_telemetry({"type": "camera", "name": k, "jpeg_b64": b64, "h": 120, "w": 160})
+            
             # --- DEBUG PRINTS ---
-            if getattr(robot, "_debug_step", 0) % 15 == 0:
+            if step_idx % 15 == 1:
                 print(f"\n[DEBUG] Step {step_idx} — PREDICTED ACTIONS (Radians):")
                 for k, v in action_dict.items():
                     print(f"  {k}: {v:.4f}")
-                
-                # Check camera images and save to video!
-                for k, v in obs.items():
-                    if "cam" in k and v is not None:
-                        img_sum = v.sum()
-                        print(f"  [CAMERA DEBUG] {k}: sum={img_sum}")
-                        
-                        # SAVE VIDEO TO DISK FOR DEBUGGING
-                        if not hasattr(robot, "_vid_writers"):
-                            robot._vid_writers = {}
-                            
-                        if k not in robot._vid_writers:
-                            import cv2
-                            fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-                            h, w, _ = v.shape
-                            robot._vid_writers[k] = cv2.VideoWriter(f"debug_{k}.mp4", fourcc, TARGET_FPS, (w, h))
-                            
-                        robot._vid_writers[k].write(cv2.cvtColor(v, cv2.COLOR_RGB2BGR))
-                        
-            robot._debug_step = getattr(robot, "_debug_step", 0) + 1
             # --------------------
 
             robot.send_action(action_dict)
@@ -197,3 +255,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+

@@ -33,7 +33,7 @@ public class RobotStateReceiver : MonoBehaviour
     {
         public string rosJointName;
         public Transform unityObject;
-        public Vector3 rotationAxis = new Vector3(0, 1, 0);
+        public Vector3 rotationAxis = new Vector3(0, 0, 1);
         public float offset = 0f;
         [Tooltip("Prismatisches Gelenk = Translation statt Rotation")]
         public bool isPrismatic = false;
@@ -76,7 +76,7 @@ public class RobotStateReceiver : MonoBehaviour
 
     private void AutoMapJoint(string rosName, string tName, Vector3 axis, bool prismatic)
     {
-        Transform root = GameObject.Find("Roboterarm")?.transform ?? GameObject.Find("Cube")?.transform;
+        Transform root = GameObject.Find("Roboterarm_mit_Objs")?.transform ?? GameObject.Find("Roboterarm")?.transform ?? GameObject.Find("Roboterarm_inkl_Origins")?.transform;
         if (root == null)
         {
             Debug.LogError($"[RobotStateReceiver] ROOT NICHT GEFUNDEN FÜR {tName}!");
@@ -99,6 +99,42 @@ public class RobotStateReceiver : MonoBehaviour
         {
             Debug.LogError($"[RobotStateReceiver] KONNTE {tName} NICHT FINDEN!");
         }
+    }
+
+        void Awake()
+    {
+        // Kill Teleop UI and Scripts!
+        MonoBehaviour[] allMonos = Resources.FindObjectsOfTypeAll<MonoBehaviour>();
+        foreach (var mono in allMonos) {
+            if (mono != null && mono.GetType().Name == "RobotManualTeleop") {
+                Destroy(mono); // Destroy the whole UI object if necessary, or just the script
+            }
+        }
+        // Strip Physics to stop all shaking and drifting!
+                GameObject robot = GameObject.Find("Roboterarm_mit_Objs");
+        if (robot != null) {
+            MonoBehaviour[] allScripts = robot.GetComponentsInChildren<MonoBehaviour>(true);
+            foreach (var script in allScripts) {
+                if (script != null) {
+                    string name = script.GetType().Name;
+                    if (name == "Controller" || name.Contains("UrdfJoint") || name.Contains("UrdfRobot")) {
+                        Destroy(script);
+                    }
+                }
+            }
+
+            ArticulationBody[] abs = robot.GetComponentsInChildren<ArticulationBody>(true);
+            for (int i = abs.Length - 1; i >= 0; i--) {
+                if (abs[i] != null) Destroy(abs[i]);
+            }
+
+            Rigidbody[] rbs = robot.GetComponentsInChildren<Rigidbody>(true);
+            for (int i = rbs.Length - 1; i >= 0; i--) {
+                if (rbs[i] != null) Destroy(rbs[i]);
+            }
+        }
+        
+        Debug.Log("<color=green>[Physics Fix]</color> Stripped all Unity physics from the robot in Awake!");
     }
 
     void Start()
@@ -158,13 +194,13 @@ public class RobotStateReceiver : MonoBehaviour
         if (robotJoints == null || robotJoints.Count == 0 || robotJoints[0].unityObject == null)
         {
             robotJoints = new List<JointLink>();
-            AutoMapJoint("joint_basis_arm1", "Basis", new Vector3(0, 1, 0), false);
-            AutoMapJoint("joint_arm1_arm2", "Arm1", new Vector3(1, 0, 0), false);
-            AutoMapJoint("joint_arm2_arm3", "Arm2", new Vector3(1, 0, 0), false);
-            AutoMapJoint("joint_arm3_greifer", "Arm3", new Vector3(0, 1, 0), false);
-            AutoMapJoint("joint_greifer_finger1", "Finger1", new Vector3(1, 0, 0), false);
-            AutoMapJoint("joint_greifer_finger2", "Finger2", new Vector3(1, 0, 0), false);
-            AutoMapJoint("joint_greifer_finger3", "Finger3", new Vector3(1, 0, 0), false);
+            AutoMapJoint("joint_basis_arm1", "Arm1", new Vector3(0, -1, 0), false);
+            AutoMapJoint("joint_arm1_arm2", "Arm2", new Vector3(0, -1, 0), false);
+            AutoMapJoint("joint_arm2_arm3", "Arm3", new Vector3(0, -1, 0), false);
+            AutoMapJoint("joint_arm3_greifer", "Basis_Greifer", new Vector3(0, -1, 0), false);
+            AutoMapJoint("joint_greifer_finger1", "Finger1", new Vector3(0, 1, 0), false);
+            AutoMapJoint("joint_greifer_finger2", "Finger2", new Vector3(0, 1, 0), false);
+            AutoMapJoint("joint_greifer_finger3", "Finger3", new Vector3(0, 1, 0), false);
         }
 
         _jointMap.Clear();
@@ -622,6 +658,11 @@ public class RobotStateReceiver : MonoBehaviour
     /// </summary>
     public void UpdateJoint(string jointName, float posRad)
     {
+                if (jointName == "joint_greifer_finger1") {
+            EvaluationManager eval = UnityEngine.Object.FindFirstObjectByType<EvaluationManager>();
+            if (eval != null) eval.UpdateGripperState(posRad);
+        }
+        
         if (_jointMap.ContainsKey(jointName))
         {
             _currentPositionsRad[jointName] = posRad;
@@ -655,3 +696,30 @@ public class RobotStateReceiver : MonoBehaviour
         }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

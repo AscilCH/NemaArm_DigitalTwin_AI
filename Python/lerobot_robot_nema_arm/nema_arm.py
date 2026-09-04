@@ -82,7 +82,7 @@ class NemaArm(Robot):
         """
         self._ws_server = UnityWSServer()
 
-        print(f"[NemaArm] Warte auf '{self.config.joint_states_topic}' via WebSocket (Port 9090)...")
+        print(f"[NemaArm] Warte auf '{self.config.joint_states_topic}' via WebSocket (Port 9091)...")
         deadline = time.time() + self.config.connection_timeout_s
         
         while time.time() < deadline:
@@ -217,3 +217,4 @@ class NemaArm(Robot):
         Spezial-Kommandos werden im reinen SITL-Modus ignoriert oder geloggt.
         """
         print(f"[NemaArm] SITL Kommando empfangen: '{cmd}' (Ignoriert)")
+

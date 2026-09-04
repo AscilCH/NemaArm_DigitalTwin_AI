@@ -21,7 +21,7 @@ class UnityWSServer:
 
     def _init_server(self):
         self.host = "0.0.0.0"
-        self.port = 9090
+        self.port = 9091
         self.connected_clients = set()
         self.latest_messages: Dict[str, Any] = {}
         self.topic_locks: Dict[str, threading.Lock] = {}
@@ -96,3 +96,5 @@ class UnityWSServer:
         if self.loop.is_running():
             self.loop.call_soon_threadsafe(self.loop.stop)
             self.server_thread.join()
+
+

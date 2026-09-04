@@ -44,8 +44,7 @@ public class RosConnector : MonoBehaviour
     async void Start()
     {
         File.WriteAllText("C:\\Users\\USER\\Documents\\dtwin\\StartCalled.txt", "Start was called at " + DateTime.Now.ToString());
-        rosIP = "127.0.0.1";
-        rosPort = "9090";
+        // Removed hardcoded IP and Port
 
         // Wir ignorieren AppConfig hier hart, um sicherzustellen, dass es sich mit dem lokalen Python-Skript verbindet
         Debug.Log($"[RosConnector] FORCING CONNECTION TO: {rosIP}:{rosPort}");
@@ -315,3 +314,4 @@ public class RosConnector : MonoBehaviour
         _socket?.Dispose();
     }
 }
+

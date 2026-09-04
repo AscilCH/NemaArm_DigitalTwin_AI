@@ -59,3 +59,55 @@ Before discovering the gamepad solution, we experimented heavily with keyboard i
 - **Models:**
   - [InfectV22/nema_act_model_101eps_v2](https://huggingface.co/InfectV22/nema_act_model_101eps_v2) & [InfectV22/nema_act_model_101eps](https://huggingface.co/InfectV22/nema_act_model_101eps) - Models trained on the massive 101-episode keyboard datasets. We experimented with different learning rates and training steps here.
   - [InfectV22/act_nema_model_v2](https://huggingface.co/InfectV22/act_nema_model_v2) - Models where we attempted to fine-tune an existing pre-trained model rather than training from scratch.
+
+## 6. How to Run the Project (Setup Instructions)
+
+If you have just cloned this repository and want to get the Digital Twin running, follow these steps exactly.
+
+### Prerequisites
+1. **Unity 6** (Specifically 6000.2.10f1 or compatible)
+2. **Python 3.10 or 3.11** (We highly recommend a Conda environment)
+3. The correct version of the **LeRobot** library (see below)
+
+### Step 1: Python Setup
+Open your terminal (Anaconda Prompt or PowerShell) and create a new environment:
+``bash
+conda create -n dtwin python=3.10
+conda activate dtwin
+``
+
+Install PyTorch (CUDA recommended if you have an Nvidia GPU):
+``bash
+pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+``
+
+Install the **LeRobot** library. Since we use a specific older version of LeRobot for compatibility with our custom ACT model, you must point evaluate_act_unity.py to your local lerobot/src folder. 
+Ensure you have the required dependencies:
+``bash
+pip install draccus websockets opencv-python huggingface_hub
+``
+
+### Step 2: Running the Evaluation Script
+Navigate to the Python folder in this repository:
+``bash
+cd Python
+``
+
+Run the evaluation script. This will start the WebSocket server on port 9091 and load the final HuggingFace ACT model:
+``bash
+python evaluate_act_unity.py --policy InfectV22/nema_act_model_extended
+``
+
+Wait until the terminal outputs:
+> [NemaArm] Warte auf '/joint_states' via WebSocket (Port 9091)...
+
+### Step 3: Connect Unity
+1. Open Unity Hub and Add this repository folder as a project.
+2. Open the scene located at Assets/Scenes/SampleScene.unity.
+3. In the Unity Hierarchy, verify the **NetworkManager** object has osPort set to 9091 in the RosConnector component.
+4. Hit the **Play** button in Unity!
+
+Unity will automatically connect to your Python script, stream the camera images and joint states, and the ACT AI will instantly take over and move the arm!
+
+### Automatic Evaluation Logging
+The project now includes an automatic EvaluationManager. When the AI closes the gripper, Unity automatically registers a "Pick Attempt". At the end of the episode, a CSV file (Interactive_Evaluation.csv) is updated with the X/Y/Z coordinates, Rotations, Step count, and Pick Tries!

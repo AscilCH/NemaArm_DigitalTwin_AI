@@ -16,14 +16,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Basis.obj"/>
+        <mesh filename="obj/Basis.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Basis.obj"/>
+        <mesh filename="obj/Basis.obj"/>
       </geometry>
     </collision>
   </link>
@@ -37,14 +37,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Arm1.obj"/>
+        <mesh filename="obj/Arm1.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Arm1.obj"/>
+        <mesh filename="obj/Arm1.obj"/>
       </geometry>
     </collision>
   </link>
@@ -58,14 +58,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Arm2.obj"/>
+        <mesh filename="obj/Arm2.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Arm2.obj"/>
+        <mesh filename="obj/Arm2.obj"/>
       </geometry>
     </collision>
   </link>
@@ -79,14 +79,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Arm3.obj"/>
+        <mesh filename="obj/Arm3.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Arm3.obj"/>
+        <mesh filename="obj/Arm3.obj"/>
       </geometry>
     </collision>
   </link>
@@ -100,14 +100,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Basis_Greifer.obj"/>
+        <mesh filename="obj/Basis_Greifer.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Basis_Greifer.obj"/>
+        <mesh filename="obj/Basis_Greifer.obj"/>
       </geometry>
     </collision>
   </link>
@@ -121,14 +121,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/SchiebeElement.obj"/>
+        <mesh filename="obj/SchiebeElement.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/SchiebeElement.obj"/>
+        <mesh filename="obj/SchiebeElement.obj"/>
       </geometry>
     </collision>
   </link>
@@ -143,14 +143,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Finger1.obj"/>
+        <mesh filename="obj/Finger1.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Finger1.obj"/>
+        <mesh filename="obj/Finger1.obj"/>
       </geometry>
     </collision>
   </link>
@@ -164,14 +164,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Finger2.obj"/>
+        <mesh filename="obj/Finger2.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Finger2.obj"/>
+        <mesh filename="obj/Finger2.obj"/>
       </geometry>
     </collision>
   </link>
@@ -185,14 +185,14 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Finger3.obj"/>
+        <mesh filename="obj/Finger3.obj"/>
       </geometry>
       <material name="grau"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="../obj/Finger3.obj"/>
+        <mesh filename="obj/Finger3.obj"/>
       </geometry>
     </collision>
   </link>
